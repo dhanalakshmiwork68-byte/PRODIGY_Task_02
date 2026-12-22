@@ -1,16 +1,29 @@
-# React + Vite
+# PRODIGY_Task_02 — Employee Management System
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A full-stack **Employee Management System** built for the **Prodigy InfoTech Full-Stack Web Development Internship (Task-02)**. Administrators can securely authenticate and perform full CRUD operations on employee records with live search, KPI summaries, and client/server input validation.
 
-Currently, two official plugins are available:
+## Features
+- **Secure Admin Authentication:** JWT stored in `HttpOnly` cookies (with `Secure` flag enabled in production), `bcryptjs` password hashing, and `helmet` security headers.
+- **Full Employee CRUD:** Create, read, update, and delete employee records with real-time search and filtering by name, ID, department, role, or email.
+- **Live KPI Summary:** Dynamic dashboard cards tracking total employees, departments, total payroll, and average salary.
+- **Input Validation & Error Handling:** HTML5 client-side constraints paired with `express-validator` server-side validation and consistent SQLite error responses.
+- **Responsive UI:** Clean teal-themed React interface with split-screen admin login, initials avatars, department badges, loading indicators, and toast feedback.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Tech Stack
+- **Frontend:** React (Vite), CSS3
+- **Backend:** Node.js, Express, `express-validator`, `jsonwebtoken`, `bcryptjs`, `cookie-parser`, `helmet`, `dotenv`
+- **Database:** SQLite3
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Project Structure
+```text
+PRODIGY_Task_02/
+├── client/               # React (Vite) frontend
+│   ├── src/
+│   │   ├── App.jsx
+│   │   └── index.css
+│   └── vite.config.js
+├── .env.example          # Environment variable template
+├── .gitignore
+├── package.json
+├── server.js             # Express API, auth middleware, SQLite setup
+└── test.js               # Automated API & auth test suite

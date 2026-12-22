@@ -26,6 +26,7 @@ export default function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
 
   // Employee state
   const [employees, setEmployees] = useState([]);
@@ -33,18 +34,23 @@ export default function App() {
   const [editingId, setEditingId] = useState(null);
   const [search, setSearch] = useState("");
   const [message, setMessage] = useState({ text: "", isError: false });
+  const [submitting, setSubmitting] = useState(false);
 
   async function fetchEmployees() {
-    const res = await fetch("/api/employees");
-    if (res.status === 401 || res.status === 403) {
-      setIsLoggedIn(false);
+    try {
+      const res = await fetch("/api/employees");
+      if (res.status === 401 || res.status === 403) {
+        setIsLoggedIn(false);
+        return;
+      }
+      const data = await res.json();
+      setEmployees(data);
+      setIsLoggedIn(true);
+    } catch {
+      setMessage({ text: "Network error. Unable to reach the server.", isError: true });
+    } finally {
       setCheckingAuth(false);
-      return;
     }
-    const data = await res.json();
-    setEmployees(data);
-    setIsLoggedIn(true);
-    setCheckingAuth(false);
   }
 
   useEffect(() => {
@@ -54,18 +60,25 @@ export default function App() {
   async function handleLogin(e) {
     e.preventDefault();
     setLoginError("");
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password })
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      setLoginError(data.error || "Login failed");
-      return;
+    setLoggingIn(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setLoginError(data.error || "Login failed.");
+        return;
+      }
+      setIsLoggedIn(true);
+      await fetchEmployees();
+    } catch {
+      setLoginError("Network error. Check if the server is running.");
+    } finally {
+      setLoggingIn(false);
     }
-    setIsLoggedIn(true);
-    fetchEmployees();
   }
 
   async function handleLogout() {
@@ -74,32 +87,40 @@ export default function App() {
     setEmployees([]);
     setForm(emptyForm);
     setEditingId(null);
+    setMessage({ text: "", isError: false });
   }
 
   async function handleSubmit(e) {
     e.preventDefault();
-    const url = editingId ? `/api/employees/${editingId}` : "/api/employees";
-    const method = editingId ? "PUT" : "POST";
+    setSubmitting(true);
+    try {
+      const url = editingId ? `/api/employees/${editingId}` : "/api/employees";
+      const method = editingId ? "PUT" : "POST";
 
-    const res = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form)
-    });
-    const data = await res.json();
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form)
+      });
+      const data = await res.json();
 
-    if (!res.ok) {
-      setMessage({ text: data.error || "Action failed", isError: true });
-      return;
+      if (!res.ok) {
+        setMessage({ text: data.error || "Action failed.", isError: true });
+        return;
+      }
+
+      setMessage({
+        text: editingId ? "Employee updated successfully." : "New employee added.",
+        isError: false
+      });
+      setForm(emptyForm);
+      setEditingId(null);
+      await fetchEmployees();
+    } catch {
+      setMessage({ text: "Network error. Please try again.", isError: true });
+    } finally {
+      setSubmitting(false);
     }
-
-    setMessage({
-      text: editingId ? "Employee updated successfully." : "New employee added.",
-      isError: false
-    });
-    setForm(emptyForm);
-    setEditingId(null);
-    fetchEmployees();
   }
 
   function handleEdit(emp) {
@@ -118,13 +139,17 @@ export default function App() {
 
   async function handleDelete(id) {
     if (!confirm("Delete this employee record?")) return;
-    const res = await fetch(`/api/employees/${id}`, { method: "DELETE" });
-    if (res.ok) {
-      setMessage({ text: "Employee removed.", isError: false });
-      fetchEmployees();
-    } else {
-      const data = await res.json();
-      setMessage({ text: data.error || "Delete failed", isError: true });
+    try {
+      const res = await fetch(`/api/employees/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        setMessage({ text: "Employee removed.", isError: false });
+        await fetchEmployees();
+      } else {
+        const data = await res.json();
+        setMessage({ text: data.error || "Delete failed.", isError: true });
+      }
+    } catch {
+      setMessage({ text: "Network error. Could not delete record.", isError: true });
     }
   }
 
@@ -147,7 +172,13 @@ export default function App() {
     );
   });
 
-  if (checkingAuth) return null;
+  if (checkingAuth) {
+    return (
+      <div className="login-wrap" style={{ display: "grid", placeItems: "center", minHeight: "100vh" }}>
+        <p style={{ color: "#64748b", fontWeight: 500 }}>Loading...</p>
+      </div>
+    );
+  }
 
   if (!isLoggedIn) {
     return (
@@ -195,8 +226,8 @@ export default function App() {
                   required
                 />
               </div>
-              <button type="submit" className="btn btn-primary btn-full">
-                Sign In to Dashboard
+              <button type="submit" className="btn btn-primary btn-full" disabled={loggingIn}>
+                {loggingIn ? "Signing in..." : "Sign In to Dashboard"}
               </button>
               {loginError && (
                 <div className="toast error" style={{ marginTop: "1rem" }}>
@@ -335,8 +366,8 @@ export default function App() {
             </div>
 
             <div className="actions">
-              <button type="submit" className="btn btn-primary">
-                {editingId ? "Save Changes" : "+ Add Employee"}
+              <button type="submit" className="btn btn-primary" disabled={submitting}>
+                {submitting ? "Saving..." : editingId ? "Save Changes" : "+ Add Employee"}
               </button>
               {editingId && (
                 <button
